@@ -39,23 +39,10 @@ interface rom_ctrl_bound_if #(
   inout wire kmac_pkg::app_rsp_t         kmac_rsp_data
 );
   if (Bound) begin : gen_bound
-    // The pwrmgr_data_o output port from rom_ctrl. When scrambling is enabled, this is computed by
-    // the checker FSM at gen_fsm_scramble_enabled.u_checker_fsm. If not, this is a constant
-    // (PWRMGR_DATA_DEFAULT).
-    rom_ctrl_pkg::pwrmgr_data_t pwrmgr_data;
-
-    // The keymgr_data_o output port from rom_ctrl. When scrambling is enabled, this is computed by
-    // the checker FSM at gen_fsm_scramble_enabled.u_checker_fsm. If not, this is a constant
-    // ('{data: {128{2'b10}}, valid: 1'b1}).
-    rom_ctrl_pkg::keymgr_data_t keymgr_data;
-
     bit force_kmac_rsp_valid;
     bit kmac_rsp_valid_forced;
 
     if (!SecDisableScrambling) begin : gen_enable_scrambling
-      assign pwrmgr_data = gen_fsm_scramble_enabled.u_checker_fsm.pwrmgr_data_o;
-      assign keymgr_data = gen_fsm_scramble_enabled.u_checker_fsm.keymgr_data_o;
-
       // Force a signal as if kmac_data_i.rsp_valid had been overridden to be high for a cycle.
       //
       // Start this override on a posedge of force_kmac_rsp_valid. The override lasts until the next
@@ -73,9 +60,6 @@ interface rom_ctrl_bound_if #(
         end
       end
     end else begin : gen_disable_scrambling
-      assign pwrmgr_data = rom_ctrl_pkg::PWRMGR_DATA_DEFAULT;
-      assign keymgr_data = '{data: {128{2'b10}}, valid: 1'b1};
-
       // Respond to force_kmac_rsp_valid with kmac_rsp_valid_forced in the same way as the code above
       // does when scrambling is enabled.
       initial begin
@@ -197,7 +181,11 @@ interface rom_ctrl_bound_if #(
       .desired_sel_bus_qq_o     (desired_sel_bus_qq),
       .sel_bus_qq_overridden_i  (sel_bus_qq_overridden),
       .force_kmac_rsp_valid_o   (force_kmac_rsp_valid),
-      .kmac_rsp_valid_forced_i  (kmac_rsp_valid_forced)
+      .kmac_rsp_valid_forced_i  (kmac_rsp_valid_forced),
+
+      // Other status signals for rom_ctrl_if
+      .scrambling_enabled_i (!SecDisableScrambling),
+      .seen_fatal_error_i   (rom_ctrl.internal_alert)
     );
   end
 

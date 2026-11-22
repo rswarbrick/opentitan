@@ -50,6 +50,31 @@ endclass
 function void rom_ctrl_env::build_phase(uvm_phase phase);
   virtual rom_ctrl_if vif;
   bit integrity_check_disabled;
+  string rom_ral_name;
+
+  // Get the main bound-in rom_ctrl interface, writing it to a local variable for now (because cfg
+  // is only created by dv_base_env::build_phase).
+  if (!uvm_config_db#(rom_ctrl_vif)::get(this, "", "rom_ctrl_vif", vif))
+    `uvm_fatal("config_db", "Failed to get rom_ctrl_vif from uvm_config_db")
+
+  if (cfg == null) begin
+    // If cfg is null then this environment has been created directly by the tb. The cfg object will
+    // be created in dv_base_env::build_phase(), which will look up clock/reset interfaces through
+    // uvm_config_db. We have those interfaces under vif, so should write those interfaces back to
+    // uvm_config_db in order for them to be found by the base class build_phase.
+    rom_ral_name = rom_ctrl_env_cfg::get_rom_ral_name(1);
+    uvm_config_db#(virtual clk_rst_if)::set(this, "", "clk_rst_vif", vif.u_clk_rst_if);
+    uvm_config_db#(virtual clk_rst_if)::set(this, "", {"clk_rst_vif_", rom_ral_name},
+                                            vif.u_rom_clk_rst_if);
+  end else begin
+    // If cfg is not null, we must be part of a larger environment, which has supplied the cfg
+    // object. In this case, we can't do it through uvm_config_db because the chip-level tb has
+    // already provided a different interface (that we don't want), which would override what we
+    // set. Fortunately, we can set the handles directly in cfg, and dv_base_env will then use them.
+    rom_ral_name = rom_ctrl_env_cfg::get_rom_ral_name(0);
+    cfg.clk_rst_vifs[cfg.ral.get_type_name()] = vif.u_clk_rst_if;
+    cfg.clk_rst_vifs[rom_ral_name] = vif.u_rom_clk_rst_if;
+  end
 
   // Get the main bound-in rom_ctrl interface, writing it to a local variable for now (because cfg
   // is only created by dv_base_env::build_phase).
@@ -101,7 +126,7 @@ function void rom_ctrl_env::build_phase(uvm_phase phase);
   end
 
   // Provide interfaces for the TileLink agents
-  uvm_config_db#(virtual tl_if)::set(this, "m_tl_agent_rom_ctrl_prim_reg_block", "vif",
+  uvm_config_db#(virtual tl_if)::set(this, {"m_tl_agent_", rom_ral_name}, "vif",
                                      cfg.rom_ctrl_vif.u_rom_tl_if);
   uvm_config_db#(virtual tl_if)::set(this, "m_tl_agent_rom_ctrl_regs_reg_block", "vif",
                                      cfg.rom_ctrl_vif.u_regs_tl_if);

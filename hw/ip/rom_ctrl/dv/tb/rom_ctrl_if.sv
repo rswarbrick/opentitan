@@ -80,7 +80,16 @@ interface rom_ctrl_if (
   // this interface lies will assert kmac_done_i until the next negedge of the clock or a reset is
   // asserted. It will then flip the value of kmac_rsp_valid_forced_i.
   output bit force_kmac_rsp_valid_o,
-  input bit  kmac_rsp_valid_forced_i
+  input bit  kmac_rsp_valid_forced_i,
+
+  // A constant (passed through a port to avoid a parameter in the type) that tracks whether
+  // scrambling is enabled in the design into which we're bound.
+  input logic scrambling_enabled_i,
+
+  // If this is set then rom_ctrl has seen a error internally that causes it to raise a fatal alert.
+  // If this has happened, the pwrmgr_data.done signal might drop again (not normally ok, but
+  // doesn't matter in this situation) and we want to disable tho PwrmgrDoneOneWay_A assertion.
+  input logic seen_fatal_error_i
 );
 
   clk_rst_if u_clk_rst_if(.clk, .rst_n);
@@ -131,7 +140,7 @@ interface rom_ctrl_if (
     u_rom_tl_if.if_mode  = is_active ? Host : Monitor;
     u_regs_tl_if.if_mode = is_active ? Host : Monitor;
 
-    // rom_ctrl initiates transactions with KMAC, so acts as a host. As such, the kmap_app_if should
+    // rom_ctrl initiates transaction with KMAC, so acts as a host. As such, the kmap_app_if should
     // either be an active device or a monitor.
     u_kmac_app_if.if_mode = is_active ? Device : Monitor;
   endfunction
@@ -219,6 +228,8 @@ interface rom_ctrl_if (
   // To avoid an "always" in the property (like with JustOneKmacResponse_A), we register the fact
   // that we have seen pwrmgr_data.done be MuBi4True and then assert stability of pwrmgr_data (which
   // contains both done and good).
+  //
+  // This property is disabled if the block has seen a fatal error (and is sending an alert).
   bit seen_done;
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -228,30 +239,22 @@ interface rom_ctrl_if (
     end
   end
   PwrmgrDoneOneWay_A:
-    assert property (seen_done |-> $stable(pwrmgr_data))
+    assert property (disable iff (!rst_n || seen_fatal_error_i)
+                     seen_done |-> $stable(pwrmgr_data))
     else `ASSERT_ERROR(PwrmgrDoneOneWay_A)
 
   // Don't send any KMAC requests once we've had the response
   //
-  // As with the previous assertions, we avoid an "always" in the property by registering the fact
-  // that we've seen a KMAC response.
-  bit seen_kmac_rsp;
-  always_ff @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      seen_kmac_rsp <= 1'b0;
-    end else begin
-      seen_kmac_rsp <= seen_kmac_rsp | kmac_rsp_data.rsp_valid;
-    end
-  end
-
+  // As with the previous assertions, we avoid an "always" in the property by basing the check on
+  // seen_rsp_valid.
   KmacNotOutAfterIn_A:
-    assert property (seen_kmac_rsp |-> !kmac_req_data.req_valid)
+    assert property (seen_rsp_valid |-> !kmac_req_data.req_valid)
     else `ASSERT_ERROR(KmacNotOutAfterIn_A)
 
   // We see a response from KMAC before we assert that we're done to pwrmgr
   //
-  // This is specified with |=> to allow us to check the (registered) seen_kmac_rsp signal.
+  // This is specified with |=> to allow us to check the (registered) seen_rsp_valid signal.
   KmacResponseBeforePwmgrDone_A:
-    assert property (pwrmgr_data.done != prim_mubi_pkg::MuBi4False |=> seen_kmac_rsp)
+    assert property (pwrmgr_data.done != prim_mubi_pkg::MuBi4False |=> seen_rsp_valid)
     else `ASSERT_ERROR(KmacResponseBeforePwmgrDone_A)
 endinterface
