@@ -2,15 +2,17 @@
 // Licensed under the Apache License, Version 2.0, see LICENSE for details.
 // SPDX-License-Identifier: Apache-2.0
 
-// Stimulus for a minimal smoke test.
+// A virtual sequence that is used to stimulate the "main functionality" of rram_ctrl
 //
-//  - Initialises rram_ctrl (in rram_ctrl_base_vseq::dut_init)
-//  - Configures a randomised set of regions and info page permissions
-//  - Performs randomised allowed SW operations using rram_ctrl_sw_burst_vseq
-//  - In parallel with these, requests data through host_tl with rram_ctrl_host_burst_vseq
+// Steps:
+//
+//  - Initialise rram_ctrl (done in base sequence: rram_ctrl_base_vseq::dut_init).
+//  - Configure a randomised set of regions and info page permissions.
+//  - Perform randomised SW and host operations (using rram_ctrl_sw_burst_vseq and
+//    rram_ctrl_host_burst_vseq)
 
-class rram_ctrl_smoke_vseq extends rram_ctrl_base_vseq;
-  `uvm_object_utils(rram_ctrl_smoke_vseq)
+class rram_ctrl_main_vseq extends rram_ctrl_base_vseq;
+  `uvm_object_utils(rram_ctrl_main_vseq)
 
   // The number of bus words to read/write/rewrite in SW operations
   int unsigned m_num_sw_words = 100;
@@ -38,13 +40,13 @@ class rram_ctrl_smoke_vseq extends rram_ctrl_base_vseq;
 
   // m_exec_val should either be ExecEn (if m_allow_fetches is true) or a different value (if not).
   extern constraint exec_val_c;
-endclass : rram_ctrl_smoke_vseq
+endclass : rram_ctrl_main_vseq
 
-function rram_ctrl_smoke_vseq::new(string name="");
+function rram_ctrl_main_vseq::new(string name="");
   super.new(name);
 endfunction : new
 
-function void rram_ctrl_smoke_vseq::do_print(uvm_printer printer);
+function void rram_ctrl_main_vseq::do_print(uvm_printer printer);
   super.do_print(printer);
   printer.print_field_int("m_num_sw_words", m_num_sw_words, 32);
   printer.print_field_int("m_num_host_ops", m_num_host_ops, 32);
@@ -52,7 +54,7 @@ function void rram_ctrl_smoke_vseq::do_print(uvm_printer printer);
   printer.print_field_int("m_exec_val", m_exec_val, 32);
 endfunction
 
-task rram_ctrl_smoke_vseq::body();
+task rram_ctrl_main_vseq::body();
   rram_ctrl_sw_burst_vseq   sw_vseq;
   rram_ctrl_host_burst_vseq host_vseq;
   rram_ctrl_reg_read_vseq   reg_vseq;
@@ -131,7 +133,7 @@ task rram_ctrl_smoke_vseq::body();
   end join
 endtask
 
-task rram_ctrl_smoke_vseq::dut_init(string reset_kind = "HARD");
+task rram_ctrl_main_vseq::dut_init(string reset_kind = "HARD");
   fork
     super.dut_init(reset_kind);
     begin
@@ -151,7 +153,7 @@ task rram_ctrl_smoke_vseq::dut_init(string reset_kind = "HARD");
   join
 endtask
 
-task rram_ctrl_smoke_vseq::randomize_cfg();
+task rram_ctrl_main_vseq::randomize_cfg();
   rram_ctrl_randomize_vseq rand_vseq;
   uvm_status_e             txn_status;
 
@@ -180,7 +182,7 @@ task rram_ctrl_smoke_vseq::randomize_cfg();
   end
 endtask
 
-constraint rram_ctrl_smoke_vseq::exec_val_c {
+constraint rram_ctrl_main_vseq::exec_val_c {
   // Pick whether to allow fetches before picking the encoding. This avoids the disabled
   // configuration having probability 2^32-1 times as big as the enabled one.
   solve m_allow_fetches before m_exec_val;

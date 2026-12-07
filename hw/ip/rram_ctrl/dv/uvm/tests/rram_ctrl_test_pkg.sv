@@ -6,16 +6,14 @@ package rram_ctrl_test_pkg;
   // Dep packages
   import uvm_pkg::*;
   import cip_base_pkg::*;
-  import rram_ctrl_env_pkg::*;
 
-  // Macro includes
+  import rram_ctrl_env_pkg::rram_ctrl_env;
+  import rram_ctrl_env_pkg::rram_ctrl_env_cfg;
+  import rram_ctrl_env_pkg::rram_ctrl_main_vseq;
+
   `include "uvm_macros.svh"
   `include "dv_macros.svh"
 
-  // Local types
-
-  // Functions
-
-  // Package sources
   `include "rram_ctrl_base_test.sv"
+  `include "rram_ctrl_smoke_test.sv"
 endpackage : rram_ctrl_test_pkg
