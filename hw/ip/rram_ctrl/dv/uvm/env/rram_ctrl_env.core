@@ -16,6 +16,7 @@ filesets:
       - lowrisc:dv:rram_macro_agent
       - lowrisc:virtual_dv:rram_ctrl_bkdr_util
       - lowrisc:dv:rram_ctrl_scramble
+      - lowrisc:dv:interrupt_agent
     files:
       - rram_ctrl_host_ral_pkg.sv
       - rram_ctrl_env_pkg.sv

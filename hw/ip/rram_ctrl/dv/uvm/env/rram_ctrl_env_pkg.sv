@@ -22,6 +22,8 @@ package rram_ctrl_env_pkg;
 
   import otp_ctrl_pkg::NvmKeyWidth;
 
+  import interrupt_agent_pkg::interrupt_agent_cfg;
+
   import rram_ctrl_pkg::DataWidth;
   import rram_ctrl_pkg::WordsPerPage;
   import rram_ctrl_pkg::TotalDataPages;
