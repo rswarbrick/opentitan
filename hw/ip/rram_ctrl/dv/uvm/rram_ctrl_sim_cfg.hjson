@@ -55,7 +55,8 @@
   tests: [
     {
       name: rram_ctrl_smoke
-      uvm_test_seq: rram_ctrl_smoke_vseq
+      uvm_test: rram_ctrl_smoke_test
+      uvm_test_seq: rram_ctrl_main_vseq
     }
   ]
 
