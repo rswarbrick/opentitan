@@ -61,10 +61,22 @@ endclass : rram_ctrl_env_cfg
 
 
 function rram_ctrl_env_cfg::new(string name="");
+  import interrupt_agent_pkg::StatusInterrupt, interrupt_agent_pkg::EventInterrupt;
+  import interrupt_agent_pkg::interrupt_agent_cfg;
+
   super.new(name);
 
   m_key_agent_cfg = nvm_otp_key_agent_cfg::type_id::create("m_key_agent_cfg");
   m_macro_agent_cfg = rram_macro_agent_cfg::type_id::create("m_macro_agent_cfg");
+
+  m_interrupt_agent_cfg = interrupt_agent_cfg::type_id::create("m_interrupt_agent_cfg");
+  m_interrupt_agent_cfg.define_interrupt(WrEmpty,  "wr_empty",  StatusInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(WrLvl,    "wr_lvl",    StatusInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(RdFull,   "rd_full",   StatusInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(RdLvl,    "rd_lvl",    StatusInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(OpDone,   "op_done",   EventInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(Corr1Err, "corr1_err", EventInterrupt);
+  m_interrupt_agent_cfg.define_interrupt(Corr2Err, "corr2_err", EventInterrupt);
 endfunction : new
 
 function void rram_ctrl_env_cfg::set_is_active(bit active);
@@ -87,6 +99,8 @@ function void rram_ctrl_env_cfg::initialize(bit inherit_ral_models = 1'b0);
   m_tl_agent_cfg.max_outstanding_req = 1;
   m_tl_agent_cfgs[prim_ral_name].max_outstanding_req = 1;
   m_tl_agent_cfgs[host_ral_name].max_outstanding_req = rram_ctrl_pkg::NumOutstandingRdReq;
+
+  // Configure the interrupts that will be used by the interrupt agent
 
   // Set num_interrupts
   begin

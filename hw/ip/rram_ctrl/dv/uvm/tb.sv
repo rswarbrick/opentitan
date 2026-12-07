@@ -8,6 +8,7 @@ module tb;
   import dv_utils_pkg::*;
   import rram_ctrl_env_pkg::*;
   import rram_ctrl_test_pkg::*;
+  import interrupt_agent_pkg::MaxInterrupts;
 
   // Macro includes
   `include "uvm_macros.svh"
@@ -17,22 +18,21 @@ module tb;
   `define RRAM_DATA_MEM_HIER tb.u_rram_macro.`RRAM_DATA_MEM_PATH
   `define RRAM_INFO_MEM_HIER tb.u_rram_macro.`RRAM_INFO_MEM_PATH
 
-  wire                          clk;
-  wire                          rst_n;
-  wire                          clk_otp;
-  wire                          rst_otp_n;
-  wire [NUM_MAX_INTERRUPTS-1:0] interrupts;
-  wire                          rram_analog;
+  wire                       clk;
+  wire                       rst_n;
+  wire                       clk_otp;
+  wire                       rst_otp_n;
+  wire [NumRramCtrlIntr-1:0] interrupts;
+  wire                       rram_analog;
 
-  // Interfaces
-  clk_rst_if                    clk_rst_if    (.clk(clk), .rst_n(rst_n));
-  clk_rst_if                    otp_clk_rst_if(.clk(clk_otp), .rst_n(rst_otp_n));
-  tl_if                         tl_core_if    (.clk(clk), .rst_n(rst_n));
-  tl_if                         tl_host_if    (.clk(clk), .rst_n(rst_n));
-  tl_if                         tl_prim_if    (.clk(clk), .rst_n(rst_n));
-  nvm_otp_key_if                otp_key_if    (.clk_i(clk_otp), .rst_ni(rst_otp_n));
-  rram_macro_if                 macro_if      (.clk_i(clk), .rst_ni(rst_n));
-  pins_if #(NUM_MAX_INTERRUPTS) intr_if       (interrupts);
+  clk_rst_if     clk_rst_if    (.clk(clk), .rst_n(rst_n));
+  clk_rst_if     otp_clk_rst_if(.clk(clk_otp), .rst_n(rst_otp_n));
+  tl_if          tl_core_if    (.clk(clk), .rst_n(rst_n));
+  tl_if          tl_host_if    (.clk(clk), .rst_n(rst_n));
+  tl_if          tl_prim_if    (.clk(clk), .rst_n(rst_n));
+  nvm_otp_key_if otp_key_if    (.clk_i(clk_otp), .rst_ni(rst_otp_n));
+  rram_macro_if  macro_if      (.clk_i(clk), .rst_ni(rst_n));
+  interrupt_if   interrupt_if  (.clk(clk), .rst_n(rst_n), .interrupts(MaxInterrupts'(interrupts)));
 
   rram_ctrl_pkg::rram_macro_req_t rram_req;
   rram_ctrl_pkg::rram_macro_rsp_t rram_rsp;
@@ -165,7 +165,7 @@ module tb;
       null, "*.env", "clk_rst_vif_rram_ctrl_host_reg_block", clk_rst_if);
     uvm_config_db#(virtual clk_rst_if)::set(
       null, "*.env", "clk_rst_vif_rram_macro_prim_reg_block", clk_rst_if);
-    uvm_config_db#(intr_vif)::set(null, "*.env", "intr_vif", intr_if);
+    uvm_config_db#(virtual interrupt_if)::set(null, "*.env", "interrupt_vif", interrupt_if);
     uvm_config_db#(virtual tl_if)::set(null, "*.env.m_tl_agent_*_core*", "vif", tl_core_if);
     uvm_config_db#(virtual tl_if)::set(null, "*.env.m_tl_agent_*_host*", "vif", tl_host_if);
     uvm_config_db#(virtual tl_if)::set(null, "*.env.m_tl_agent_*_prim*", "vif", tl_prim_if);
