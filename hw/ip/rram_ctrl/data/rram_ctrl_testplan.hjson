@@ -78,7 +78,7 @@
             - FIFO status and levels (`STATUS`, `CURR_FIFO_LVL`) match the predicted values.
             '''
       stage: V2
-      tests: []
+      tests: ["rram_ctrl_sw"]
     }
     {
       name: rewrite_op

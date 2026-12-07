@@ -58,6 +58,11 @@
       uvm_test: rram_ctrl_smoke_test
       uvm_test_seq: rram_ctrl_main_vseq
     }
+    {
+      name: rram_ctrl_sw
+      uvm_test: rram_ctrl_sw_test
+      uvm_test_seq: rram_ctrl_main_vseq
+    }
   ]
 
   // List of regressions.

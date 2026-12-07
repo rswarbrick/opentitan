@@ -16,4 +16,5 @@ package rram_ctrl_test_pkg;
 
   `include "rram_ctrl_base_test.sv"
   `include "rram_ctrl_smoke_test.sv"
-endpackage : rram_ctrl_test_pkg
+  `include "rram_ctrl_sw_test.sv"
+endpackage
