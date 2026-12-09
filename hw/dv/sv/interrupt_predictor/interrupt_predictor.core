@@ -1,0 +1,25 @@
+CAPI=2:
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+name: "lowrisc:dv:interrupt_predictor"
+description: "A predictor component that generates predictions about interrupt lines"
+
+filesets:
+  files_dv:
+    depend:
+      - lowrisc:dv:dv_lib
+      - lowrisc:dv:dv_utils
+      - lowrisc:dv:interrupt_agent
+    files:
+      - interrupt_predictor_pkg.sv
+      - interrupt_predictor_cfg.svh: {is_include_file: true}
+      - interrupt_predictor.svh: {is_include_file: true}
+      - interrupt_pred_item.svh: {is_include_file: true}
+      - interrupt_reg_cbs.svh: {is_include_file: true}
+    file_type: systemVerilogSource
+
+targets:
+  default:
+    filesets:
+      - files_dv
