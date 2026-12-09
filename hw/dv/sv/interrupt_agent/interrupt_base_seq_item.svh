@@ -12,6 +12,12 @@ virtual class interrupt_base_seq_item extends uvm_sequence_item;
   extern virtual function void do_copy(uvm_object rhs);
   extern virtual function bit do_compare(uvm_object rhs, uvm_comparer comparer);
   extern virtual function string convert2string();
+
+  // Does this sequence item represent an interrupt being asserted?
+  pure virtual function bit is_assertion();
+
+  // Does this sequence item represent an interrupt being cleared?
+  pure virtual function bit is_clear();
 endclass
 
 function interrupt_base_seq_item::new(string name="");

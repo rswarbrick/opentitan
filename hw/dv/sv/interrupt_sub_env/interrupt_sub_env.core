@@ -1,0 +1,30 @@
+CAPI=2:
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+name: "lowrisc:dv:interrupt_sub_env:0.1"
+description: "Interrupt-tracking sub-environment"
+filesets:
+  files_dv:
+    depend:
+      - lowrisc:dv:dv_lib
+      - lowrisc:dv:dv_utils
+      - lowrisc:dv:interrupt_agent
+      - lowrisc:dv:reset_agent
+    files:
+      - interrupt_env_pkg.sv
+      - interrupt_cov.svh: {is_include_file: true}
+      - interrupt_cgs.svh: {is_include_file: true}
+      - interrupt_predictor_cfg.svh: {is_include_file: true}
+      - interrupt_predictor.svh: {is_include_file: true}
+      - interrupt_pred_item.svh: {is_include_file: true}
+      - interrupt_reg_cbs.svh: {is_include_file: true}
+      - interrupt_scoreboard.svh: {is_include_file: true}
+      - interrupt_env_cfg.svh: {is_include_file: true}
+      - interrupt_env.svh: {is_include_file: true}
+    file_type: systemVerilogSource
+
+targets:
+  default:
+    filesets:
+      - files_dv

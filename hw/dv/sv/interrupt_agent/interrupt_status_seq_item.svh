@@ -15,6 +15,18 @@ class interrupt_status_seq_item extends interrupt_base_seq_item;
   extern virtual function void do_copy(uvm_object rhs);
   extern virtual function bit do_compare(uvm_object rhs, uvm_comparer comparer);
   extern virtual function string convert2string();
+
+  // Return true if this sequence item represents the assertion of an interrupt. (It does if m_state
+  // is true)
+  //
+  // This implements a pure virtual method in interrupt_base_seq_item
+  extern function bit is_assertion();
+
+  // Return true if this sequence item represents the clearing of an interrupt. (It does if m_state
+  // is false)
+  //
+  // This implements a pure virtual method in interrupt_base_seq_item
+  extern function bit is_clear();
 endclass
 
 function interrupt_status_seq_item::new(string name="");
@@ -46,4 +58,12 @@ endfunction
 
 function string interrupt_status_seq_item::convert2string();
   return {super.convert2string(), $sformatf(", state: %0d", m_state)};
+endfunction
+
+function bit interrupt_status_seq_item::is_assertion();
+  return m_state;
+endfunction
+
+function bit interrupt_status_seq_item::is_clear();
+  return ~m_state;
 endfunction
