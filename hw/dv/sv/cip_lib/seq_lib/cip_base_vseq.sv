@@ -234,14 +234,14 @@ class cip_base_vseq #(
   //
   //  check_set     If this is false, the task checks that all of the interrupts are low. If it
   //                is true, the task checks that the interrupts are low exactly when they are
-  //                enabled. In either case, this check is done by looking at intr_vif and also
-  //                doing a front-door read of INTR_STATE.
+  //                enabled. In either case, this check is done by looking at intr_vif/interrupt_vif
+  //                and also doing a front-door read of INTR_STATE.
   //
   //  clear         If true and any interrupts have been asserted then write to INTR_STATE to clear
   //                those interrupts.
-  extern protected task check_interrupts(bit [BUS_DW-1:0]  interrupts,
-                                         bit               check_set,
-                                         bit [BUS_DW-1:0]  clear = '1);
+  extern protected task check_interrupts(bit [BUS_DW-1:0] interrupts,
+                                         bit              check_set,
+                                         bit [BUS_DW-1:0] clear = '1);
 
   // Disable coverage sampling for things that aren't really tested by a CSR test
   extern local function void disable_coverage_sample_for_csr_test();
@@ -332,11 +332,11 @@ class cip_base_vseq #(
   // A specialization of dv_base_vseq::run_csr_vseq, which might configure the sequence to abort
   // some transactions and, if so, disables the self-checking feature of the sequences.
   // override csr_vseq to control adapter to abort transaction
-  extern task run_csr_vseq(string            csr_test_type,
-                           int               num_test_csrs = 0,
-                           bit               do_rand_wr_and_reset = 1,
+  extern task run_csr_vseq(string csr_test_type,
+                           int    num_test_csrs = 0,
+                           bit    do_rand_wr_and_reset = 1,
                            dv_base_reg_block models[$] = {},
-                           string            ral_name = "");
+                           string ral_name = "");
 
   // Run a stress sequence (chosen by plusarg) in parallel with a TL errors vseq and then suddenly
   // inject a reset.
@@ -449,19 +449,19 @@ endclass
 
 constraint cip_base_vseq::rand_reset_delay_c {
   rand_reset_delay dist {
-    [1 : 1000]              :/ 1,
-    [1001 : 100_000]        :/ 2,
-    [100_001 : 1_000_000]   :/ 6,
-    [1_000_001 : 5_000_000] :/ 1
-  };
+                         [1 : 1000]              :/ 1,
+                         [1001 : 100_000]        :/ 2,
+                         [100_001 : 1_000_000]   :/ 6,
+                         [1_000_001 : 5_000_000] :/ 1
+                         };
 }
 
 constraint cip_base_vseq::csr_access_abort_pct_c {
   csr_access_abort_pct dist {
-    0        :/ 50,
-    [1 : 99] :/ 40,
-    100      :/ 10
-  };
+                             0        :/ 50,
+                             [1 : 99] :/ 40,
+                             100      :/ 10
+                             };
 }
 
 task cip_base_vseq::post_apply_reset(string reset_kind = "HARD");
@@ -713,14 +713,15 @@ task cip_base_vseq::check_interrupts(bit [BUS_DW-1:0]  interrupts,
   bit [BUS_DW-1:0] exp_pins;
   bit [BUS_DW-1:0] exp_intr_state;
 
-  if (cfg.intr_vif == null) begin
-    `uvm_error(get_full_name(), "Can't check interrupts: there is no intr_vif")
+  if (cfg.intr_vif == null && cfg.m_interrupt_agent_cfg == null) begin
+    `uvm_error(get_full_name(), "Can't check interrupts: there is no interrupt interface")
     return;
   end
 
   if (cfg.under_reset) return;
 
-  act_pins = cfg.intr_vif.sample() & interrupts;
+  act_pins = cfg.sample_interrupts() & interrupts;
+
   if (check_set) begin
     csr_intr_enable = ral.get_dv_base_reg_by_name("intr_enable");
     exp_pins = interrupts & csr_intr_enable.get_mirrored_value();
@@ -782,8 +783,8 @@ task cip_base_vseq::run_intr_test_vseq(int num_times = 1);
   dv_base_reg intr_csrs[$];
   dv_base_reg intr_test_csrs[$];
 
-  if (cfg.intr_vif == null) begin
-    `uvm_error(get_full_name(), "Can't run intr_test sequence: there is no intr_vif")
+  if (cfg.intr_vif == null && cfg.m_interrupt_agent_cfg == null) begin
+    `uvm_error(get_full_name(), "Can't run intr_test sequence: there is no interrupt interface")
     return;
   end
 
@@ -848,7 +849,9 @@ task cip_base_vseq::run_intr_test_vseq(int num_times = 1);
         // if it's intr_state, also check the interrupt pin value
         if (!uvm_re_match("intr_state*", intr_csrs[i].get_name())) begin
           interrupt_t exp_intr_pin = intr_csrs[i].get_intr_pins_exp_value();
-          interrupt_t act_intr_pin = cfg.intr_vif.sample();
+          interrupt_t act_intr_pin;
+
+          act_intr_pin = cfg.sample_interrupts();
           act_intr_pin &= interrupt_t'((1 << cfg.num_interrupts) - 1);
           `DV_CHECK_CASE_EQ(exp_intr_pin, act_intr_pin)
         end // if (!uvm_re_match
@@ -894,7 +897,8 @@ task cip_base_vseq::clear_all_interrupts();
     // Status type interrupts may remain asserted, hence we have to mask them away.
     interrupt_t all_interrupts = interrupt_t'((1 << cfg.num_interrupts) - 1);
     interrupt_t clearable_mask = all_interrupts & ~irq_ro_mask;
-    `DV_CHECK_EQ(cfg.intr_vif.sample() & clearable_mask, '0)
+
+    `DV_CHECK_EQ(cfg.sample_interrupts() & clearable_mask, '0)
   end
 endtask
 

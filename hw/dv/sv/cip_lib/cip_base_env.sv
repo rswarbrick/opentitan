@@ -37,6 +37,10 @@ class cip_base_env #(type CFG_T               = cip_base_env_cfg,
 
   // A dynamic array of agents for EDN interfaces. This has cfg.num_edn items
   local edn_push_pull_agent_t         m_edn_pull_agent[];
+
+  // A passive interrupt agent. This may be null, if either there is no interrupt in the block or if
+  // the env is using intr_vif directly.
+  local interrupt_agent               m_interrupt_agent;
 endclass
 
 function cip_base_env::new(string name="", uvm_component parent=null);
@@ -50,10 +54,32 @@ function void cip_base_env::build_phase(uvm_phase phase);
   // related functions
   tl_seq_item::type_id::set_type_override(cip_tl_seq_item::get_type());
 
-  // Retrieve the virtual interfaces from uvm_config_db.
-  if (!uvm_config_db#(intr_vif)::get(this, "", "intr_vif", cfg.intr_vif) &&
-      cfg.num_interrupts > 0) begin
-    `uvm_fatal(get_full_name(), "failed to get intr_vif from uvm_config_db")
+  // Get the virtual interface for interrupts from uvm_config_db and create an agent if we want one
+  if (cfg.num_interrupts > 0) begin
+    if (cfg.m_interrupt_agent_cfg != null) begin
+      // If cfg.m_interrupt_agent_cfg is not null, we want to use an interrupt_agent, and need to
+      // get a virtual interface for its cfg.
+      if (!uvm_config_db#(virtual interrupt_if)::get(this, "", "interrupt_vif",
+                                                     cfg.m_interrupt_agent_cfg.m_vif)) begin
+        `uvm_fatal("no_vif",
+                   {"There is an m_interrupt_agent_cfg but can't get ",
+                    "interrupt_vif from uvm_config_db."})
+      end
+
+      m_interrupt_agent = interrupt_agent::type_id::create("m_interrupt_agent", this);
+      uvm_config_db#(interrupt_agent_cfg)::set(this, "m_interrupt_agent", "cfg",
+                                               cfg.m_interrupt_agent_cfg);
+    end else begin
+      // Since cfg.m_interrupt_agent_cfg is null, we are interacting directly with a virtual
+      // interface in cfg.intr_vif.
+      if (!uvm_config_db#(intr_vif)::get(this, "", "intr_vif", cfg.intr_vif)) begin
+        `uvm_fatal("no_vif",
+                   $sformatf({"Because num_interrupts == %0d and m_interrupt_agent_cfg == null, ",
+                              "we expect to see interrupts through an intr_vif. ",
+                              "Cannot get intr_vif from uvm_config_db."},
+                             cfg.num_interrupts))
+      end
+    end
   end
 
   // Only get rst_shadowed_vif if it is an IP level testbench, and the IP contains shadowed

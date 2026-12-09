@@ -73,9 +73,25 @@ class cip_base_env_cfg #(type RAL_T = dv_base_reg_block) extends dv_base_env_cfg
   rand uint edn_clk_freq_mhz;
   rand clk_freq_diff_e tlul_and_edn_clk_freq_diff;
 
-  // Common interfaces - interrupts, alerts, edn clk.
-  intr_vif            intr_vif;
+  // Two different views of interrupts: either a pins_if#(NUM_MAX_INTERRUPTS) or the agent cfg for
+  // an interrupt_agent, depending on which style of testbench we are using.
+  //
+  // An environment cfg that uses interrupt_agent will create m_interrupt_agent_cfg in its
+  // constructor, and the cfg will be given an interrupt_if when build_phase for the env gets it
+  // from uvm_config_db.
+  //
+  // A test that uses intr_vif directly will not create m_interrupt_agent_cfg and build_phase for
+  // the env will get intr_vif from the uvm_config_db.
+  //
+  // Note that at most one of m_interrupt_agent_cfg and intr_vif will be non-null. (It's possible
+  // for both to be null if num_interrupts == 0).
+  interrupt_agent_cfg  m_interrupt_agent_cfg;
+  intr_vif             intr_vif;
+
+  // The shadowed reset interface
   rst_shadowed_vif    rst_shadowed_vif;
+
+  // The EDN clock
   virtual clk_rst_if  edn_clk_rst_vif;
 
   // Default tl_access timeout - override in child classes where necessary
@@ -324,6 +340,21 @@ class cip_base_env_cfg #(type RAL_T = dv_base_reg_block) extends dv_base_env_cfg
   function void reset_asserted();
     super.reset_asserted();
     this.will_reset = 0;
+  endfunction
+
+  // Return a sample of interrupts from intr_vif or from m_interrupt_agent_cfg.m_vif
+  //
+  // This can be used in a sequence or an environment that doesn't want to track interrupt sequence
+  // items from an interrupt agent.
+  function logic [NUM_MAX_INTERRUPTS-1:0] sample_interrupts();
+    if (intr_vif != null) begin
+      return intr_vif.sample();
+    end else if (m_interrupt_agent_cfg != null) begin
+      return m_interrupt_agent_cfg.m_vif.interrupts;
+    end else begin
+      `uvm_fatal("no_interrupts",
+                 "Cannot sample interrupts: intr_vif and m_interrupt_agent_cfg are both null.")
+    end
   endfunction
 
 endclass

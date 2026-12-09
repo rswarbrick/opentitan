@@ -1,0 +1,28 @@
+CAPI=2:
+# Copyright lowRISC contributors (OpenTitan project).
+# Licensed under the Apache License, Version 2.0, see LICENSE for details.
+# SPDX-License-Identifier: Apache-2.0
+name: "lowrisc:dv:interrupt_agent"
+description: "Passive agent that monitors interrupts on a dedicated interface"
+
+filesets:
+  files_dv:
+    depend:
+      - lowrisc:dv:dv_lib
+      - lowrisc:dv:dv_base_agent
+      - lowrisc:dv:dv_utils
+    files:
+      - interrupt_agent_pkg.sv
+      - interrupt_if.sv
+      - interrupt_agent_cfg.svh: {is_include_file: true}
+      - interrupt_monitor.svh: {is_include_file: true}
+      - interrupt_agent.svh: {is_include_file: true}
+      - interrupt_base_seq_item.svh: {is_include_file: true}
+      - interrupt_event_seq_item.svh: {is_include_file: true}
+      - interrupt_status_seq_item.svh: {is_include_file: true}
+    file_type: systemVerilogSource
+
+targets:
+  default:
+    filesets:
+      - files_dv

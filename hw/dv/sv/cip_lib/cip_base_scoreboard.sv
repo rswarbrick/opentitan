@@ -38,6 +38,12 @@ class cip_base_scoreboard #(type RAL_T = dv_base_reg_block,
   // in process_set_exp_alerts.
   expected_alert_t exp_alert_q[string][$];
 
+  // An implementation port for interrupts from an interrupt agent.
+  //
+  // This will only be constructed if the environment is configured to have an interrupt agent.
+  uvm_analysis_imp_interrupt #(interrupt_base_seq_item,
+                               cip_base_scoreboard #(RAL_T, CFG_T, COV_T)) m_interrupt_imp;
+
   // This event is used to notify process_set_exp_alerts there are alerts to be handled.
   event new_exp_alert;
   bit ignore_exp_alert = 0;
@@ -60,10 +66,36 @@ class cip_base_scoreboard #(type RAL_T = dv_base_reg_block,
   tl_intg_err_cg_wrap tl_intg_err_cgs_wrap[string];
   tl_intg_err_mem_subword_cg_wrap tl_intg_err_mem_subword_cgs_wrap[string];
 
-  `uvm_component_new
+  // Current interrupt wire state (modelled for status interrupts if cfg.m_interrupt_agent_cfg is
+  // not null)
+  //
+  // This is an associative array that is keyed by the index of the interrupt. It will be populated
+  // in build_phase (given indices from status interrupts tracked by cfg.m_interrupt_agent_cfg if
+  // that is not null, or left empty otherwise).
+  bit m_status_interrupt_wires[int unsigned];
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
 
   virtual function void build_phase(uvm_phase phase);
+    import interrupt_agent_pkg::StatusInterrupt;
+
     super.build_phase(phase);
+
+    if (cfg.m_interrupt_agent_cfg != null) begin
+      interrupt_agent_pkg::interrupt_desc_t descs[$];
+
+      m_interrupt_imp = new("m_interrupt_imp", this);
+
+      cfg.m_interrupt_agent_cfg.get_descs(descs);
+      foreach (descs[i]) begin
+        if (descs[i].interrupt_type == StatusInterrupt) begin
+          m_status_interrupt_wires[descs[i].idx] = 0;
+        end
+      end
+    end
+
     foreach (cfg.m_tl_agent_cfgs[i]) begin
       tl_a_chan_fifos[i] = new({"tl_a_chan_fifo_", i}, this);
       tl_d_chan_fifos[i] = new({"tl_d_chan_fifo_", i}, this);
@@ -1042,6 +1074,14 @@ class cip_base_scoreboard #(type RAL_T = dv_base_reg_block,
       // Set the field
       `DV_CHECK_FATAL(field.predict(.value(value), .kind(UVM_PREDICT_READ)));
     end
+  endfunction
+
+  // Update the model of interrupt state based on item
+  //
+  // This is the write method for m_interrupt_imp and is used if the environment uses an
+  // interrupt_agent.
+  virtual function void write_interrupt(interrupt_base_seq_item item);
+    $display("Saw interrupt event: %p", item);
   endfunction
 
 endclass
