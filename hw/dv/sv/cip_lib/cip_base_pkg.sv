@@ -18,6 +18,10 @@ package cip_base_pkg;
   import prim_mubi_pkg::*;
   import sec_cm_pkg::*;
 
+  import interrupt_agent_pkg::interrupt_agent;
+  import interrupt_agent_pkg::interrupt_agent_cfg;
+  import interrupt_agent_pkg::interrupt_base_seq_item;
+
   // macro includes
   `include "uvm_macros.svh"
   `include "dv_macros.svh"
@@ -120,6 +124,9 @@ package cip_base_pkg;
 
     return lc_ctrl_pkg::lc_tx_t'(val);
   endfunction
+
+  // An implementation port for interrupt from interrupt_agent (used by the scoreboard)
+  `uvm_analysis_imp_decl(_interrupt)
 
   // package sources
   // base env
