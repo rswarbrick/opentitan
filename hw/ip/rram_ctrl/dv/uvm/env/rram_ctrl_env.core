@@ -17,6 +17,8 @@ filesets:
       - lowrisc:virtual_dv:rram_ctrl_bkdr_util
       - lowrisc:dv:rram_ctrl_scramble
       - lowrisc:dv:interrupt_agent
+      # HACK: Build-test interrupt_sub_env
+      - lowrisc:dv:interrupt_sub_env
     files:
       - rram_ctrl_host_ral_pkg.sv
       - rram_ctrl_env_pkg.sv
