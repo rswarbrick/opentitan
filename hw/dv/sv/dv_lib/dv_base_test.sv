@@ -82,7 +82,9 @@ class dv_base_test #(type CFG_T = dv_base_env_cfg,
     if ($value$plusargs("en_scb=%0b", plusarg_bit)) begin
       cfg.set_en_scb(plusarg_bit);
     end
-    void'($value$plusargs("en_scb_mem_chk=%0b", cfg.en_scb_mem_chk));
+    if ($value$plusargs("en_scb_mem_chk=%0b", plusarg_bit)) begin
+      cfg.set_en_scb_mem_chk(plusarg_bit);
+    end
 
     // Enable fastest design performance by configuring zero delays in all agents.
     void'($value$plusargs("zero_delays=%0b", cfg.zero_delays));

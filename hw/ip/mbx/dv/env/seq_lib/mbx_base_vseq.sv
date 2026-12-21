@@ -368,7 +368,7 @@ class mbx_base_vseq extends cip_base_vseq #(
 
     // TODO: gross change to prevent explosions on accessing RDATA, since it does not behave like
     // a regular memory
-    cfg.en_scb_mem_chk = 1'b0;
+    cfg.set_en_scb_mem_chk(0);
 
     for (int unsigned iter = 0; iter < num_iters; iter++) begin : b_num_iters
       `uvm_info(`gfn, $sformatf("Starting iteration %0d of %0d", iter + 1, num_iters), UVM_LOW)
