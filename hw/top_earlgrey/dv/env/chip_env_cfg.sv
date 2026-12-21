@@ -669,4 +669,13 @@ class chip_env_cfg #(type RAL_T = chip_ral_pkg::chip_reg_block) extends cip_base
     super.set_en_scb_mem_chk(value);
     m_rom_ctrl_env_cfg.set_en_scb_mem_chk(value);
   endfunction
+
+  // Set whether the environment's scoreboard checks TL transactions for integrity
+  //
+  // This is an override of cip_base_env_cfg::set_en_scb_tl_err_chk, and also controls whether the
+  // scoreboard of the rom_ctrl child environment performs these checks.
+  virtual function void set_en_scb_tl_err_chk(bit value);
+    super.set_en_scb_tl_err_chk(value);
+    m_rom_ctrl_env_cfg.set_en_scb_tl_err_chk(value);
+  endfunction
 endclass
